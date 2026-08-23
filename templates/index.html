@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>AUDIO STEGO</title>
+<title>MACHINE 2 MACHINE COMMUNICATION VIA AUDIO</title>
 <style>
 body { background: #0000EE; color: #FFFFFF; font-family: "Courier New", monospace; font-size: 22px; margin: 0; }
 h1, h2 { font-size: 36px; margin: 16px; letter-spacing: 2px; }
@@ -16,8 +16,8 @@ a { color: #FFFFFF; }
 </style>
 </head>
 <body>
-<h1>AUDIO STEGO</h1>
-<p>HIDE TEXT IN THE AUDIO OF AN MP4. UPLOAD THE OUTPUT MP4 TO READ IT BACK.</p>
+<h1>MACHINE 2 MACHINE COMMUNICATION VIA AUDIO</h1>
+<p>WRITE A SHORT TEXT MESSAGE INTO A VIDEO. SEND THE VIDEO. READ THE MESSAGE BACK FROM THE SAME FILE.</p>
 <p>DO NOT RE-ENCODE. YOUTUBE / WHATSAPP WILL WIPE THE BITS.</p>
 
 <form action="/embed" method="post" enctype="multipart/form-data">
@@ -27,7 +27,7 @@ a { color: #FFFFFF; }
 <label>MESSAGE</label>
 <textarea name="message" rows="3" cols="48" required></textarea>
 <br>
-<input type="submit" value="EMBED">
+<input type="submit" value="SEND">
 </form>
 
 <form action="/decode" method="post" enctype="multipart/form-data">
@@ -35,7 +35,7 @@ a { color: #FFFFFF; }
 <label>VIDEO (THE DOWNLOADED MP4)</label>
 <input type="file" name="video" accept="video/mp4,.mp4,.m4v,.mov" required>
 <br>
-<input type="submit" value="DECODE">
+<input type="submit" value="READ">
 </form>
 
 {% if result %}

@@ -11,7 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import engine
-from engine import StegoError
+from engine import EngineError
 
 
 def _sine(n=8000, seed=0):
@@ -34,21 +34,21 @@ def test_round_trip_several_unknown_messages():
     samples = _sine(20000)
     for msg in messages:
         payload = engine._pack_payload(msg)
-        stego = engine._embed_lsb(samples, payload)
-        got = engine._decode_samples(stego)
+        encoded = engine._embed_lsb(samples, payload)
+        got = engine._decode_samples(encoded)
         assert got == msg, f"decoder must return the exact user string, got {got!r}"
 
 
 def test_decode_does_not_expect_a_known_phrase():
     samples = _sine(12000)
     payload = engine._pack_payload("something the tests just made up")
-    stego = engine._embed_lsb(samples, payload)
-    assert engine._decode_samples(stego) == "something the tests just made up"
+    encoded = engine._embed_lsb(samples, payload)
+    assert engine._decode_samples(encoded) == "something the tests just made up"
 
 
 def test_clean_audio_has_no_message():
     samples = _sine(8000, seed=3)
-    with pytest.raises(StegoError, match="no hidden message"):
+    with pytest.raises(EngineError, match="no hidden message"):
         engine._decode_samples(samples)
 
 
@@ -56,25 +56,25 @@ def test_bad_crc_rejected():
     samples = _sine(12000)
     payload = bytearray(engine._pack_payload("flip me"))
     payload[-1] ^= 0xFF
-    stego = engine._embed_lsb(samples, bytes(payload))
-    with pytest.raises(StegoError, match="no hidden message"):
-        engine._decode_samples(stego)
+    encoded = engine._embed_lsb(samples, bytes(payload))
+    with pytest.raises(EngineError, match="no hidden message"):
+        engine._decode_samples(encoded)
 
 
 def test_message_too_long():
-    with pytest.raises(StegoError, match="too long"):
+    with pytest.raises(EngineError, match="too long"):
         engine._pack_payload("x" * (engine.MAX_MESSAGE_BYTES + 1))
 
 
 def test_audio_too_short():
     payload = engine._pack_payload("hello there")
     tiny = np.zeros(8, dtype=np.int16)
-    with pytest.raises(StegoError, match="too short"):
+    with pytest.raises(EngineError, match="too short"):
         engine._embed_lsb(tiny, payload)
 
 
 def test_empty_message_rejected():
-    with pytest.raises(StegoError, match="empty"):
+    with pytest.raises(EngineError, match="empty"):
         engine.embed("nope.mp4", "", "out.mp4")
 
 
@@ -132,3 +132,41 @@ def test_mp4_round_trip_second_unrelated_message(tmp_path):
     _make_clip(src)
     engine.embed(str(src), "red balloon", str(out))
     assert engine.decode(str(out)) == "red balloon"
+
+
+def test_mp4_playback_audio_is_not_silent(tmp_path):
+    src = tmp_path / "src.mp4"
+    out = tmp_path / "out.mp4"
+    play = tmp_path / "play.wav"
+    _make_clip(src)
+    engine.embed(str(src), "sound check", str(out))
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+    probe = subprocess.run(
+        [_ffmpeg(), "-hide_banner", "-i", str(out)],
+        capture_output=True,
+        creationflags=flags,
+    )
+    info = probe.stderr.decode("utf-8", errors="replace")
+    assert "Audio: aac" in info
+    assert "Audio: alac" in info
+    proc = subprocess.run(
+        [
+            _ffmpeg(),
+            "-hide_banner",
+            "-y",
+            "-i",
+            str(out),
+            "-map",
+            "0:a:0",
+            "-acodec",
+            "pcm_s16le",
+            str(play),
+        ],
+        capture_output=True,
+        creationflags=flags,
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", errors="replace")[-400:]
+    samples, _, _ = engine._read_wav(str(play))
+    rms = float(np.sqrt(np.mean(samples.astype(np.float64) ** 2)))
+    assert rms > 500, f"playback track is effectively silent (rms={rms:.1f})"
+    assert engine.decode(str(out)) == "sound check"

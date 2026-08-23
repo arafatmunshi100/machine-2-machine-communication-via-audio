@@ -1,65 +1,42 @@
-# audio-stego
+# Machine 2 Machine communication via audio
 
-Hide an arbitrary text message in the **audio track of an MP4**, then read that same unknown text back when the processed MP4 is uploaded again.
+Put a short text message into a video's audio. Send the video. Read the message back from the same file.
 
-The engine is one file: [`engine.py`](engine.py). The HTML page is only a test harness.
+This is v1. It works for a local round-trip. It has flaws. That is the point — this repo is the base to build on.
 
-## How it works
+## Screenshots
 
-1. **Unwrap.** FFmpeg decodes the MP4 audio into 16-bit PCM samples. FFmpeg does **not** hide the message; it only turns compressed audio into numbers.
-2. **Hide (LSB).** Each payload bit is written into the least-significant bit of a PCM sample. The other 15 bits stay the same, so the track still sounds like the original.
-3. **Wrap.** The picture stream is copied (`-c:v copy`). The audio is stored as **ALAC (Apple Lossless)** inside `.mp4` so those exact samples — LSBs included — survive. AAC/MP3 would destroy them.
+The test page (blue background, white text, on purpose):
 
-Decode is the reverse: unwrap → read LSBs → parse a short length header → return **whatever UTF-8 text was embedded**. The decoder does not know the message in advance.
+![test page](screenshots/page.png)
 
-Framing (not a secret phrase):
+Reading a message back:
 
-| Field   | Size    | Why |
-|---------|---------|-----|
-| `STEG`  | 4 bytes | tell a clean MP4 from a marked one |
-| length  | 2 bytes | how many UTF-8 bytes follow |
-| message | N bytes | the user string |
-| crc32   | 4 bytes | reject corruption instead of printing junk |
+![decoder result](screenshots/decode.png)
 
-Max message size in v1: **256 bytes**.
+Sample clip used while testing:
+
+![sample video frame](screenshots/sample.png)
+
+Sample file: [`assets/Panada Talking.mp4`](assets/Panada%20Talking.mp4)
 
 ## Run
 
 ```
-cd D:\Code\audio-stego
 pip install -r requirements.txt
-python -m pytest
 python app.py
 ```
 
 Open http://127.0.0.1:5000
 
-- **ENCODER:** pick an MP4, type any sentence, download `stego.mp4`
-- **DECODER:** upload that downloaded file, read the sentence back
+1. **Encoder** — upload an MP4, type any message, download the new MP4
+2. **Decoder** — upload that downloaded MP4, read the message
 
-The page is hyperlink-blue on white text, on purpose. Sharp and blocky.
+Engine is one file: `engine.py`. The HTML page is only a harness.
 
-## What will wipe the message
+## What is broken / later
 
-- Re-encoding audio as AAC/MP3 (YouTube, WhatsApp, most “export MP4” tools)
-- Playing the file in a browser and saving a transcode
-
-Round-trip that works: **this app’s output file, uploaded back into this app.** VLC can play the output. HTML5 `<video>` often cannot play ALAC; the page downloads instead of playing.
-
-## Layout
-
-```
-engine.py      embed() / decode() — LSB + framing + ffmpeg unwrap/wrap
-app.py         Flask: GET /  POST /embed  POST /decode
-templates/     one HTML page
-tests/         unknown-message round-trips, no hardcoded production phrase
-```
-
-## Later methods (not in v1)
-
-LSB is the v1 engine. Same `embed` / `decode` surface could later grow:
-
-- echo hiding
-- phase coding
-- spread-spectrum
-- psychoacoustic masking
+- YouTube, WhatsApp, and most re-encodes wipe the message
+- Message cap is 256 bytes
+- Method is LSB only. Later: echo hiding, phase coding, spread-spectrum, psychoacoustic masking
+- Page is ugly. Fine for now.
