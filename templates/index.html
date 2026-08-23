@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>AUDIO STEGO</title>
+<style>
+body { background: #0000EE; color: #FFFFFF; font-family: "Courier New", monospace; font-size: 22px; margin: 0; }
+h1, h2 { font-size: 36px; margin: 16px; letter-spacing: 2px; }
+p { margin: 16px; }
+form { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; }
+label { display: block; margin: 12px 0 4px 0; }
+input, textarea { font-family: "Courier New", monospace; font-size: 20px; background: #FFFFFF; color: #0000EE; border: 4px solid #FFFFFF; }
+input[type="submit"] { margin-top: 16px; padding: 8px 24px; font-weight: bold; cursor: pointer; }
+pre { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; white-space: pre-wrap; }
+a { color: #FFFFFF; }
+</style>
+</head>
+<body>
+<h1>AUDIO STEGO</h1>
+<p>HIDE TEXT IN THE AUDIO OF AN MP4. UPLOAD THE OUTPUT MP4 TO READ IT BACK.</p>
+<p>DO NOT RE-ENCODE. YOUTUBE / WHATSAPP WILL WIPE THE BITS.</p>
+
+<form action="/embed" method="post" enctype="multipart/form-data">
+<h2>ENCODER</h2>
+<label>VIDEO (MP4)</label>
+<input type="file" name="video" accept="video/mp4,.mp4,.m4v,.mov" required>
+<label>MESSAGE</label>
+<textarea name="message" rows="3" cols="48" required></textarea>
+<br>
+<input type="submit" value="EMBED">
+</form>
+
+<form action="/decode" method="post" enctype="multipart/form-data">
+<h2>DECODER</h2>
+<label>VIDEO (THE DOWNLOADED MP4)</label>
+<input type="file" name="video" accept="video/mp4,.mp4,.m4v,.mov" required>
+<br>
+<input type="submit" value="DECODE">
+</form>
+
+{% if result %}
+<h2>MESSAGE</h2>
+<pre>{{ result }}</pre>
+{% endif %}
+{% if error %}
+<h2>ERROR</h2>
+<pre>{{ error }}</pre>
+{% endif %}
+</body>
+</html>

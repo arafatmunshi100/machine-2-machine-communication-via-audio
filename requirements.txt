@@ -1,0 +1,4 @@
+flask
+numpy
+imageio-ffmpeg
+pytest
