@@ -27,21 +27,23 @@ v1 reading a message back:
 
 ![v1 decoder result](screenshots/decode.png)
 
-v2 local test page, with Option 1 music controls and Option 2 capacity inspection:
+v2 hub page:
 
-![v2 test page](screenshots/v2_page.png)
+![v2 hub](screenshots/v2_page.png)
 
-Option 1 result after creating a custom synth track and decoding it:
+## Proof charts
 
-![v2 synth result](screenshots/v2_synth_ui.png)
+The Algebraic Curve Synth hides each bit by nudging the decay of `y(v) = M + 2.2 · e^(-d·v)`. Bit 0 uses a slightly slower decay and bit 1 uses a slightly faster decay; the zoomed inset shows that small math gap.
 
-v2 proof graphics from a real encode / compress / decode run:
+![Algebraic Curve Synth geometry: bit 0 versus bit 1](screenshots/v2_algebra_curve.png)
 
-![v2 proof graphics](screenshots/v2_proof.png)
+After Advanced Audio Coding (AAC) 128k, the Short-Time Fourier Transform (STFT) decoder still reads the hidden `0 1 0 1` pattern from the mid-band log-energy ratio. Bars below the dashed line are bit 0; bars on or above the line are bit 1.
 
-v1 vs v2 comparison page:
+![Short-Time Fourier Transform extracts 0 1 0 1 after AAC 128k](screenshots/v2_stft_bits.png)
 
-![v1 vs v2 compare](screenshots/v2_compare.png)
+On uncompressed WAV, v1 and both v2 modes recover every bit. After AAC 128k or MP3 128k, v1 Least Significant Bit (LSB) falls toward a random guess, while v2 Algebraic Curve Synth and v2 STFT stay at 100%.
+
+![v1 Least Significant Bit wiped by compression while v2 survives](screenshots/v1_vs_v2_compression.png)
 
 Sample clip used while testing:
 
@@ -58,11 +60,12 @@ python app.py
 
 Open http://127.0.0.1:5000
 
-1. **V1 Least Significant Bit (LSB)** — upload an MP4, type any message, download the new MP4, then read it back
-2. **V2 MATH**
-   - **Option 1 — Create Audio (Algebraic Curve Synth):** shape the generated track, type a secret message, play / download / decode it, and view the live curve-delta graphic
-   - **Option 2 — Existing Audio or Video (Short-Time Fourier Transform — STFT):** use the built-in sample or upload a file. The page inspects duration and shows the exact maximum message capacity, with a live character counter
-3. **COMPARE** — side-by-side table plus the compression survival test
+1. **V1 (LSB)** at `/` — upload an MP4, type any message, download the new MP4, then read it back
+2. **V2: ALGEBRA SYNTH** at `/v2/synth` — shape the generated track, type a secret message, play / download / decode it, and view the live curve-delta graphic
+3. **V2: STFT REAL AUDIO** at `/v2/stft` — use the built-in sample or upload a file. The page inspects duration and shows the exact maximum message capacity, with a live character counter
+4. **COMPARE & FLAWS** at `/compare` — compression survival test, v1 vs v2 table, and known tradeoffs
+
+`/v2` is a short chooser that links to the two v2 tools.
 
 Engine files: `engine.py` (v1) and `engine_v2.py` (v2). The HTML pages are only a harness.
 
@@ -120,7 +123,7 @@ The 6 second sample video only holds a few characters in this mode. Longer clips
 | Uncompressed WAV | Survives | Survives | Survives |
 | Advanced Audio Coding (AAC) 128k / MP3 128k | Wiped to about 50% random bits | Survives | Survives |
 
-On the v2 page, **TEST COMPRESSION SURVIVAL** encodes the same short message with v1 and both v2 modes, re-encodes each file, and draws the three proof graphics from that run.
+On `/compare`, **TEST COMPRESSION SURVIVAL** encodes the same short message with v1 and both v2 modes, re-encodes each file, and draws the survival bar chart from that run.
 
 ## Known flaws and tradeoffs (v2)
 

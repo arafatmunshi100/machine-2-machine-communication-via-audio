@@ -117,7 +117,7 @@ def render_algebra_curve(
                 status += f", Signal-to-Noise Ratio (SNR) {snr_db:.1f} dB"
             status += ")"
     ax.set_title(
-        "1. Algebraic Curve Synth  |  y(v) = M + 2.2·e^(-d·v)" + status,
+        "Algebraic Curve Synth  |  y(v) = M + 2.2·e^(-d·v)" + status,
         fontsize=11,
         fontweight="bold",
         loc="left",
@@ -249,7 +249,7 @@ def render_stft_ratios(
         crc_txt = " · CRC-8 FAIL"
     msg_txt = f"'{decoded_message}'" if decoded_message else payload
     ax.set_title(
-        f"2. Short-Time Fourier Transform (STFT) Frequency-Band Math — {source_label}: {msg_txt}{crc_txt}",
+        f"Short-Time Fourier Transform (STFT) — {source_label}: {msg_txt}{crc_txt}",
         fontsize=11,
         fontweight="bold",
         loc="left",
@@ -278,7 +278,7 @@ def render_survival(
 ) -> str:
     _style()
     fig, ax = plt.subplots(figsize=(12.4, 4.8), dpi=140)
-    formats = ["Uncompressed WAV", "AAC 128k (.m4a)", "MP3 128k (.mp3)"]
+    formats = ["Uncompressed WAV", "Advanced Audio Coding (AAC) 128k", "MP3 128k"]
     x = np.arange(len(formats))
     w = 0.24
     b1 = ax.bar(
@@ -324,7 +324,7 @@ def render_survival(
             )
 
     ax.set_title(
-        "3. Compression Survival: v1 Least Significant Bit (LSB) vs v2 Audio-to-Math",
+        "v1 Least Significant Bit (LSB) vs v2 Audio-to-Math — Compression Survival",
         fontsize=11,
         fontweight="bold",
         loc="left",

@@ -7,280 +7,29 @@
 body { background: #0000EE; color: #FFFFFF; font-family: "Courier New", monospace; font-size: 22px; margin: 0; }
 h1, h2 { font-size: 36px; margin: 16px; letter-spacing: 2px; }
 p { margin: 16px; }
-form { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; }
-label { display: block; margin: 12px 0 4px 0; }
-input, textarea, select { font-family: "Courier New", monospace; font-size: 20px; background: #FFFFFF; color: #0000EE; border: 4px solid #FFFFFF; }
-input[type="submit"] { margin-top: 16px; padding: 8px 24px; font-weight: bold; cursor: pointer; }
-pre { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; white-space: pre-wrap; }
+.box { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; }
 a { color: #FFFFFF; }
 .nav { margin: 16px; }
 .nav a { margin-right: 16px; }
-img.chart { display: block; width: calc(100% - 32px); margin: 16px; border: 8px solid #FFFFFF; background: #000000; }
-.counter { margin: 12px 0; }
-.over { color: #FFFF00; }
-audio { display: block; margin: 12px 0; width: 80%; }
 </style>
 </head>
 <body>
-<p class="nav"><a href="/">V1 LEAST SIGNIFICANT BIT (LSB)</a> <a href="/v2">V2 MATH</a> <a href="/compare">COMPARE</a></p>
+{% include "_nav.html" %}
 <h1>AUDIO-TO-MATH STEGANOGRAPHY V2</h1>
-<p>HIDE BITS IN ALGEBRA AND FREQUENCY MATH. THE MESSAGE CAN SURVIVE ADVANCED AUDIO CODING (AAC) 128K AND MP3 128K RE-ENCODING.</p>
-<p>OPTION 1 CREATES A NEW TRACK. OPTION 2 HIDES A MESSAGE IN AUDIO OR VIDEO YOU ALREADY HAVE.</p>
-<p>GLOSSARY: LEAST SIGNIFICANT BIT (LSB). PULSE-CODE MODULATION (PCM). SHORT-TIME FOURIER TRANSFORM (STFT). SIGNAL-TO-NOISE RATIO (SNR). ADVANCED AUDIO CODING (AAC).</p>
+<p>PICK ONE TOOL. EACH PAGE DOES ONE JOB.</p>
 
-<form action="/v2/synth/encode" method="post" id="synth-form">
-<h2>OPTION 1 — CREATE AUDIO (ALGEBRAIC CURVE SYNTH)</h2>
-<p>BUILDS A MELODY FROM y(v) = M + 2.2 * e^(-d*v). THE SECRET BITS NUDGE THE BASE DECAY BY ±0.8. BIT 0 USES A SLOWER DECAY. BIT 1 USES A FASTER DECAY.</p>
-<label>MELODY PRESET</label>
-<select name="preset" id="preset">
-<option value="pentatonic" {% if synth.preset == "pentatonic" %}selected{% endif %}>PENTATONIC</option>
-<option value="major" {% if synth.preset == "major" %}selected{% endif %}>MAJOR SCALE</option>
-<option value="arp" {% if synth.preset == "arp" %}selected{% endif %}>ARPEGGIO</option>
-<option value="bounce" {% if synth.preset == "bounce" %}selected{% endif %}>BOUNCE</option>
-<option value="custom" {% if synth.preset == "custom" %}selected{% endif %}>CUSTOM PATTERN</option>
-</select>
-<label>EDITABLE NOTE PATTERN (MIDI NUMBERS OR NAMES LIKE A4 C5 E5)</label>
-<textarea name="melody" id="melody" rows="2" cols="48">{{ synth.melody_text or "69 72 76 79 76 72 74 71 69 72 76 81 79 76 74 72" }}</textarea>
-<label>TEMPO / BEATS PER MINUTE (NOTES PER MINUTE, 150 TO 600)</label>
-<input type="number" name="bpm" id="bpm" min="150" max="600" step="1" value="{{ synth.bpm or 545 }}">
-<label>OCTAVE SHIFT (-2 TO +2)</label>
-<input type="number" name="octave" min="-2" max="2" step="1" value="{{ synth.octave or 0 }}">
-<label>KEY TRANSPOSE IN SEMITONES (-6 TO +6)</label>
-<input type="number" name="key" min="-6" max="6" step="1" value="{{ synth.key or 0 }}">
-<input type="hidden" name="bass_present" value="1">
-<label><input type="checkbox" name="bass" value="1" {% if synth.bass %}checked{% endif %}> INCLUDE BASSLINE</label>
-<label>BASE DECAY STEEPNESS d (12 TO 26, DEFAULT 18)</label>
-<input type="number" name="decay" min="12" max="26" step="0.1" value="{{ synth.decay or 18 }}">
-<label>SECRET MESSAGE (MAX 32 BYTES)</label>
-<textarea name="message" id="synth-message" rows="3" cols="48" required>{{ message or "" }}</textarea>
-<p class="counter" id="synth-counter">0 / 32 BYTES</p>
-<br>
-<input type="submit" value="CREATE AUDIO AND HIDE MESSAGE">
-</form>
+<div class="box">
+<h2>V2: ALGEBRA SYNTH</h2>
+<p>CREATE A NEW MELODY FROM y(v) = M + 2.2 * e^(-d*v). HIDE A SHORT MESSAGE IN THE DECAY RATE, THEN PLAY AND DECODE IT.</p>
+<p><a href="/v2/synth">OPEN ALGEBRA SYNTH</a></p>
+</div>
 
-<form action="/v2/synth/decode" method="post" enctype="multipart/form-data">
-<h2>OPTION 1 DECODER</h2>
-<label>WAV / ADVANCED AUDIO CODING (AAC) / MP3 FROM THE SYNTH ENCODER</label>
-<input type="file" name="audio" accept=".wav,.mp3,.m4a,.aac,audio/*" required>
-<br>
-<input type="submit" value="READ SYNTH">
-</form>
+<div class="box">
+<h2>V2: STFT REAL AUDIO</h2>
+<p>HIDE A SHORT MESSAGE IN THE SAMPLE VIDEO OR YOUR OWN FILE WITH SHORT-TIME FOURIER TRANSFORM (STFT) FREQUENCY MATH. THE PAGE SHOWS HOW MANY CHARACTERS FIT.</p>
+<p><a href="/v2/stft">OPEN STFT REAL AUDIO</a></p>
+</div>
 
-<form action="/v2/stft/encode" method="post" enctype="multipart/form-data" id="stft-form">
-<h2>OPTION 2 — EXISTING AUDIO OR VIDEO (SHORT-TIME FOURIER TRANSFORM — STFT)</h2>
-<p>CONVERTS THE CLIP INTO FREQUENCY-DOMAIN NUMBERS AND HIDES BITS IN PAIRED MID-BAND LOG-ENERGY RATIOS. USE THE BUILT-IN SAMPLE OR UPLOAD YOUR OWN FILE.</p>
-<label><input type="radio" name="source" id="source-sample" value="sample" {% if use_sample %}checked{% endif %}> USE BUILT-IN SAMPLE: assets/Panada Talking.mp4</label>
-<label><input type="radio" name="source" id="source-upload" value="upload" {% if not use_sample %}checked{% endif %}> UPLOAD MY OWN VIDEO OR AUDIO</label>
-<label>VIDEO OR AUDIO (MP4 / WAV / M4A / MP3)</label>
-<input type="file" name="media" id="stft-media" accept=".mp4,.m4v,.mov,.wav,.mp3,.m4a,video/*,audio/*">
-<input type="hidden" name="use_sample" id="use-sample" value="{% if use_sample %}1{% else %}0{% endif %}">
-<pre id="capacity-box">INSPECTING SAMPLE CLIP...</pre>
-<label>SECRET MESSAGE</label>
-<textarea name="message" id="stft-message" rows="3" cols="48" required>{{ message or "" }}</textarea>
-<p class="counter" id="stft-counter">0 BYTES TYPED</p>
-<p id="stft-guidance">TYPE A SHORT MESSAGE. THE COUNTER UPDATES AS YOU TYPE.</p>
-<br>
-<input type="submit" value="HIDE MESSAGE IN THIS FILE">
-</form>
-
-<form action="/v2/stft/decode" method="post" enctype="multipart/form-data">
-<h2>OPTION 2 DECODER</h2>
-<label>THE DOWNLOADED FILE (MP4 / WAV / ADVANCED AUDIO CODING (AAC) / MP3)</label>
-<input type="file" name="media" accept=".mp4,.m4v,.mov,.wav,.mp3,.m4a,video/*,audio/*" required>
-<br>
-<input type="submit" value="READ REAL AUDIO">
-</form>
-
-<form action="/v2/survive" method="post" enctype="multipart/form-data">
-<h2>TEST COMPRESSION SURVIVAL (ADVANCED AUDIO CODING (AAC) 128K / MP3 128K)</h2>
-<p>ENCODES THE SAME SHORT MESSAGE WITH V1 LEAST SIGNIFICANT BIT (LSB), V2 SHORT-TIME FOURIER TRANSFORM (STFT) MATH, AND V2 ALGEBRA SYNTH. THEN RE-ENCODES EACH FILE AND DECODES BLINDLY.</p>
-<label>OPTIONAL SOURCE VIDEO OR AUDIO</label>
-<input type="file" name="media" accept=".mp4,.m4v,.mov,.wav,.mp3,.m4a,video/*,audio/*">
-<label>MESSAGE (KEEP IT SHORT)</label>
-<textarea name="message" rows="2" cols="48">{{ survive_message or "HI" }}</textarea>
-<br>
-<input type="submit" value="TEST COMPRESSION SURVIVAL (AAC 128K / MP3 128K)">
-</form>
-
-{% if result %}
-<h2>MESSAGE</h2>
-<pre>{{ result }}</pre>
-{% endif %}
-
-{% if players %}
-<h2>PLAY</h2>
-{% for item in players %}
-<p>{{ item.label }}</p>
-<audio controls src="{{ item.href }}"></audio>
-{% endfor %}
-{% endif %}
-
-{% if downloads %}
-<h2>DOWNLOAD</h2>
-<pre>{% for item in downloads %}<a href="{{ item.href }}">{{ item.label }}</a>
-{% endfor %}</pre>
-{% endif %}
-
-{% if meta %}
-<h2>RUN DETAILS</h2>
-<pre>{{ meta }}</pre>
-{% endif %}
-
-{% if charts %}
-<h2>PROOF GRAPHICS FROM THIS RUN</h2>
-{% for chart in charts %}
-<p>{{ chart.caption }}</p>
-<img class="chart" src="{{ chart.href }}" alt="{{ chart.caption }}">
-{% endfor %}
-{% endif %}
-
-{% if error %}
-<h2>ERROR</h2>
-<pre>{{ error }}</pre>
-{% endif %}
-
-<h2>V1 VS V2</h2>
-<pre>V1 LEAST SIGNIFICANT BIT (LSB)
-  HIDES BITS IN THE LEAST SIGNIFICANT BIT OF EACH PULSE-CODE MODULATION (PCM) SAMPLE.
-  HIGH CAPACITY. SIGNAL-TO-NOISE RATIO (SNR) AROUND 112 dB. DIES AFTER ADVANCED AUDIO CODING (AAC) / MP3.
-
-V2 ALGEBRAIC CURVE SYNTH
-  HIDES BITS IN DECAY RATE d OF y(v) = M + 2.2 * e^(-d*v).
-  ABOUT 9 BITS/SEC AT THE DEFAULT TEMPO. SIGNAL-TO-NOISE RATIO (SNR) AROUND 29 dB.
-  SURVIVES ADVANCED AUDIO CODING (AAC) 128K AND MP3 128K.
-
-V2 SHORT-TIME FOURIER TRANSFORM (STFT) FREQUENCY-BAND MATH
-  HIDES BITS IN PAIRED MID-BAND LOG-ENERGY RATIOS. R &lt; 0 = BIT 0. R &gt;= 0 = BIT 1.
-  ABOUT 12 BITS/SEC. SIGNAL-TO-NOISE RATIO (SNR) AROUND 17-22 dB ON REAL CLIPS.
-  SURVIVES ADVANCED AUDIO CODING (AAC) 128K AND MP3 128K.</pre>
-
-<h2>KNOWN FLAWS AND TRADEOFFS (V2)</h2>
-<pre>- PAYLOAD IS MUCH SMALLER THAN V1 LEAST SIGNIFICANT BIT (LSB): ABOUT 9-12 BITS PER SECOND.
-- SIGNAL-TO-NOISE RATIO (SNR) IS LOWER: ABOUT 17-29 dB VERSUS ABOUT 112 dB FOR LEAST SIGNIFICANT BIT (LSB). QUALITY IS TRADED FOR ROBUSTNESS.
-- THE 6 SECOND SAMPLE VIDEO ONLY HOLDS A FEW CHARACTERS IN SHORT-TIME FOURIER TRANSFORM (STFT) MODE.
-- EXTREME LOW-BITRATE VOICE CODECS (FOR EXAMPLE 24 KBPS OPUS) CAN WIPE THE MATH.
-- SPEED OR PITCH CHANGES, AND SPEAKER-TO-MIC ROOM ECHO, NEED STRONGER ERROR CORRECTION AND CHIRP SYNC.
-- OPTION 1 IS A GENERATED SYNTH CLIP, NOT A HIDDEN LAYER ON TOP OF AN EXISTING SONG.</pre>
-
-<script>
-const PRESETS = {
-  pentatonic: "69 72 76 79 76 72 74 71 69 72 76 81 79 76 74 72",
-  major: "60 62 64 65 67 69 71 72 71 69 67 65 64 62 60 62",
-  arp: "69 76 81 76 72 76 81 84 81 76 72 69 72 76 81 76",
-  bounce: "67 67 70 74 70 67 65 65 69 72 69 65 67 70 74 77"
-};
-const presetEl = document.getElementById("preset");
-const melodyEl = document.getElementById("melody");
-presetEl.addEventListener("change", function () {
-  if (PRESETS[presetEl.value]) {
-    melodyEl.value = PRESETS[presetEl.value];
-  }
-});
-
-function utf8Bytes(text) {
-  return new TextEncoder().encode(text).length;
-}
-
-const synthMessage = document.getElementById("synth-message");
-const synthCounter = document.getElementById("synth-counter");
-function updateSynthCounter() {
-  const n = utf8Bytes(synthMessage.value);
-  synthCounter.textContent = n + " / 32 BYTES";
-  synthCounter.className = n > 32 ? "counter over" : "counter";
-}
-synthMessage.addEventListener("input", updateSynthCounter);
-updateSynthCounter();
-
-const sampleRadio = document.getElementById("source-sample");
-const uploadRadio = document.getElementById("source-upload");
-const mediaInput = document.getElementById("stft-media");
-const useSample = document.getElementById("use-sample");
-const capacityBox = document.getElementById("capacity-box");
-const stftMessage = document.getElementById("stft-message");
-const stftCounter = document.getElementById("stft-counter");
-const stftGuidance = document.getElementById("stft-guidance");
-let maxBytes = 0;
-
-function updateStftCounter() {
-  const n = utf8Bytes(stftMessage.value);
-  const chars = stftMessage.value.length;
-  if (maxBytes > 0) {
-    stftCounter.textContent = chars + " CHARACTERS / " + n + " BYTES  —  MAX " + maxBytes + " BYTES";
-    if (n > maxBytes) {
-      stftCounter.className = "counter over";
-      stftGuidance.textContent = "THIS MESSAGE IS TOO LONG FOR THE SELECTED FILE. SHORTEN IT TO " + maxBytes + " BYTES OR FEWER.";
-    } else {
-      stftCounter.className = "counter";
-      stftGuidance.textContent = "YOU CAN STILL TYPE " + (maxBytes - n) + " MORE BYTES INTO THIS CLIP.";
-    }
-  } else {
-    stftCounter.textContent = chars + " CHARACTERS / " + n + " BYTES";
-    stftCounter.className = "counter";
-  }
-}
-
-function showCapacity(data) {
-  maxBytes = data.max_message_bytes || 0;
-  capacityBox.textContent =
-    "DURATION: " + data.duration_s + " SECONDS\n" +
-    "CAPACITY: " + data.capacity_bits + " BITS TOTAL\n" +
-    "HEADER: " + data.header_bits + " BITS (SYNC + LENGTH + CRC-8)\n" +
-    "MAX MESSAGE: " + data.max_message_bytes + " BYTES / " + data.max_message_chars + " ASCII CHARACTERS\n" +
-    "PAYLOAD BITS AVAILABLE: " + data.payload_bits + "\n" +
-    data.guidance;
-  updateStftCounter();
-}
-
-async function inspectSample() {
-  useSample.value = "1";
-  capacityBox.textContent = "INSPECTING SAMPLE CLIP...";
-  const res = await fetch("/v2/inspect?sample=1");
-  const data = await res.json();
-  if (!res.ok) {
-    capacityBox.textContent = data.error || "COULD NOT INSPECT SAMPLE";
-    return;
-  }
-  showCapacity(data);
-}
-
-async function inspectUpload(file) {
-  useSample.value = "0";
-  capacityBox.textContent = "INSPECTING UPLOADED FILE...";
-  const body = new FormData();
-  body.append("media", file);
-  const res = await fetch("/v2/inspect", { method: "POST", body: body });
-  const data = await res.json();
-  if (!res.ok) {
-    capacityBox.textContent = data.error || "COULD NOT INSPECT FILE";
-    maxBytes = 0;
-    updateStftCounter();
-    return;
-  }
-  showCapacity(data);
-}
-
-sampleRadio.addEventListener("change", function () {
-  if (sampleRadio.checked) inspectSample();
-});
-uploadRadio.addEventListener("change", function () {
-  if (uploadRadio.checked) {
-    useSample.value = "0";
-    if (mediaInput.files[0]) inspectUpload(mediaInput.files[0]);
-    else {
-      capacityBox.textContent = "CHOOSE A FILE TO SEE HOW MANY CHARACTERS / BYTES / BITS CAN FIT.";
-      maxBytes = 0;
-      updateStftCounter();
-    }
-  }
-});
-mediaInput.addEventListener("change", function () {
-  if (mediaInput.files[0]) {
-    uploadRadio.checked = true;
-    inspectUpload(mediaInput.files[0]);
-  }
-});
-stftMessage.addEventListener("input", updateStftCounter);
-inspectSample();
-</script>
+<p><a href="/compare">COMPARE &amp; FLAWS</a> — COMPRESSION SURVIVAL TEST, V1 VS V2 TABLE, AND KNOWN TRADEOFFS.</p>
 </body>
 </html>

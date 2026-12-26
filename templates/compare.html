@@ -21,20 +21,9 @@ th, td { border: 4px solid #FFFFFF; padding: 8px 12px; text-align: left; }
 </style>
 </head>
 <body>
-<p class="nav"><a href="/">V1 LEAST SIGNIFICANT BIT (LSB)</a> <a href="/v2">V2 MATH</a> <a href="/compare">COMPARE</a></p>
-<h1>V1 VS V2</h1>
-<p>V1 HIDES BITS IN PULSE-CODE MODULATION (PCM) LEAST SIGNIFICANT BIT (LSB). V2 HIDES BITS IN ALGEBRA AND FREQUENCY MATH SO A RE-ENCODE DOES NOT AUTOMATICALLY WIPE THE MESSAGE.</p>
-<p>GLOSSARY: LEAST SIGNIFICANT BIT (LSB). PULSE-CODE MODULATION (PCM). SHORT-TIME FOURIER TRANSFORM (STFT). SIGNAL-TO-NOISE RATIO (SNR). ADVANCED AUDIO CODING (AAC).</p>
-
-<table>
-<tr><th></th><th>V1 LEAST SIGNIFICANT BIT (LSB)</th><th>V2 ALGEBRAIC CURVE SYNTH</th><th>V2 SHORT-TIME FOURIER TRANSFORM (STFT)</th></tr>
-<tr><td>HOW BITS ARE HIDDEN</td><td>LEAST SIGNIFICANT BIT OF EACH PULSE-CODE MODULATION (PCM) SAMPLE</td><td>DECAY RATE d OF y(v) = M + 2.2 * e^(-d*v)</td><td>PAIRED MID-BAND LOG-ENERGY RATIO R</td></tr>
-<tr><td>CARRIER</td><td>ANY MP4 AUDIO TRACK</td><td>GENERATED SYNTH MELODY + BASS</td><td>REAL UPLOADED OR SAMPLE AUDIO / VIDEO</td></tr>
-<tr><td>CAPACITY</td><td>HIGH (ONE BIT PER SAMPLE, 256 BYTE CAP IN THIS REPO)</td><td>ABOUT 9 BITS / SEC AT DEFAULT TEMPO</td><td>ABOUT 12 BITS / SEC</td></tr>
-<tr><td>SIGNAL-TO-NOISE RATIO (SNR)</td><td>ABOUT 112 dB</td><td>ABOUT 29 dB</td><td>ABOUT 17-22 dB ON REAL CLIPS</td></tr>
-<tr><td>UNCOMPRESSED WAV</td><td>SURVIVES</td><td>SURVIVES</td><td>SURVIVES</td></tr>
-<tr><td>ADVANCED AUDIO CODING (AAC) 128K / MP3 128K</td><td>WIPED TO ABOUT 50% RANDOM BITS</td><td>SURVIVES</td><td>SURVIVES</td></tr>
-</table>
+{% include "_nav.html" %}
+<h1>COMPARE &amp; FLAWS</h1>
+<p>V1 HIDES BITS IN PULSE-CODE MODULATION (PCM) LEAST SIGNIFICANT BIT (LSB). V2 HIDES BITS IN ALGEBRA AND SHORT-TIME FOURIER TRANSFORM (STFT) MATH SO A RE-ENCODE DOES NOT AUTOMATICALLY WIPE THE MESSAGE.</p>
 
 <form action="/v2/survive" method="post" enctype="multipart/form-data">
 <h2>TEST COMPRESSION SURVIVAL (ADVANCED AUDIO CODING (AAC) 128K / MP3 128K)</h2>
@@ -46,23 +35,29 @@ th, td { border: 4px solid #FFFFFF; padding: 8px 12px; text-align: left; }
 <input type="submit" value="TEST COMPRESSION SURVIVAL (AAC 128K / MP3 128K)">
 </form>
 
-{% if charts %}
-<h2>PROOF GRAPHICS</h2>
-{% for chart in charts %}
-<p>{{ chart.caption }}</p>
-<img class="chart" src="{{ chart.href }}" alt="{{ chart.caption }}">
-{% endfor %}
-{% endif %}
+<h2>V1 VS V2 COMPRESSION SURVIVAL</h2>
+<p>{{ chart_caption or "DEFAULT EXAMPLE FROM THE SAMPLE CLIP. V1 LEAST SIGNIFICANT BIT (LSB) FALLS TOWARD RANDOM GUESSING AFTER AAC / MP3. BOTH V2 MODES STAY AT 100%." }}</p>
+<img class="chart" src="{{ chart_src or '/screenshots/v1_vs_v2_compression.png' }}" alt="v1 versus v2 compression survival bar chart">
 
 {% if meta %}
 <h2>LAST BENCHMARK</h2>
 <pre>{{ meta }}</pre>
 {% endif %}
-
 {% if error %}
 <h2>ERROR</h2>
 <pre>{{ error }}</pre>
 {% endif %}
+
+<h2>V1 VS V2</h2>
+<table>
+<tr><th></th><th>V1 LEAST SIGNIFICANT BIT (LSB)</th><th>V2 ALGEBRAIC CURVE SYNTH</th><th>V2 SHORT-TIME FOURIER TRANSFORM (STFT)</th></tr>
+<tr><td>HOW BITS ARE HIDDEN</td><td>LEAST SIGNIFICANT BIT OF EACH PULSE-CODE MODULATION (PCM) SAMPLE</td><td>DECAY RATE d OF y(v) = M + 2.2 * e^(-d*v)</td><td>PAIRED MID-BAND LOG-ENERGY RATIO R</td></tr>
+<tr><td>CARRIER</td><td>ANY MP4 AUDIO TRACK</td><td>GENERATED SYNTH MELODY + BASS</td><td>REAL UPLOADED OR SAMPLE AUDIO / VIDEO</td></tr>
+<tr><td>CAPACITY</td><td>HIGH (256 BYTE CAP HERE)</td><td>ABOUT 9 BITS / SEC AT DEFAULT TEMPO</td><td>ABOUT 12 BITS / SEC</td></tr>
+<tr><td>SIGNAL-TO-NOISE RATIO (SNR)</td><td>ABOUT 112 dB</td><td>ABOUT 29 dB</td><td>ABOUT 17-22 dB ON REAL CLIPS</td></tr>
+<tr><td>UNCOMPRESSED WAV</td><td>SURVIVES</td><td>SURVIVES</td><td>SURVIVES</td></tr>
+<tr><td>ADVANCED AUDIO CODING (AAC) 128K / MP3 128K</td><td>WIPED TO ABOUT 50% RANDOM BITS</td><td>SURVIVES</td><td>SURVIVES</td></tr>
+</table>
 
 <h2>KNOWN FLAWS AND TRADEOFFS (V2)</h2>
 <pre>- MUCH LOWER PAYLOAD CAPACITY THAN LEAST SIGNIFICANT BIT (LSB): ABOUT 9-12 BITS PER SECOND.

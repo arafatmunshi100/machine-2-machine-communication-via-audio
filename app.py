@@ -43,33 +43,52 @@ def _new_job() -> tuple[str, Path]:
     return job_id, path
 
 
-def _v2_page(**kwargs):
+def _synth_defaults() -> dict:
+    return {
+        "preset": "pentatonic",
+        "melody_text": "69 72 76 79 76 72 74 71 69 72 76 81 79 76 74 72",
+        "bpm": 545,
+        "octave": 0,
+        "key": 0,
+        "bass": True,
+        "decay": 18,
+    }
+
+
+def _synth_page(**kwargs):
     defaults = {
         "result": None,
         "error": None,
         "downloads": None,
         "meta": None,
-        "charts": None,
         "message": None,
-        "use_sample": True,
-        "survive_message": "HI",
         "players": None,
-        "synth": {
-            "preset": "pentatonic",
-            "melody_text": "69 72 76 79 76 72 74 71 69 72 76 81 79 76 74 72",
-            "bpm": 545,
-            "octave": 0,
-            "key": 0,
-            "bass": True,
-            "decay": 18,
-        },
+        "chart_src": None,
+        "chart_caption": None,
+        "synth": _synth_defaults(),
     }
     defaults.update(kwargs)
-    return render_template("v2.html", **defaults)
+    return render_template("v2_synth.html", **defaults)
+
+
+def _stft_page(**kwargs):
+    defaults = {
+        "result": None,
+        "error": None,
+        "downloads": None,
+        "meta": None,
+        "message": None,
+        "use_sample": True,
+        "players": None,
+        "chart_src": None,
+        "chart_caption": None,
+    }
+    defaults.update(kwargs)
+    return render_template("v2_stft.html", **defaults)
 
 
 def _compare_page(**kwargs):
-    defaults = {"error": None, "charts": None, "meta": None}
+    defaults = {"error": None, "meta": None, "chart_src": None, "chart_caption": None}
     defaults.update(kwargs)
     return render_template("compare.html", **defaults)
 
@@ -197,12 +216,29 @@ def decode_route():
 
 @app.get("/v2")
 def v2_index():
-    return _v2_page()
+    return render_template("v2.html")
+
+
+@app.get("/v2/synth")
+def v2_synth_index():
+    return _synth_page()
+
+
+@app.get("/v2/stft")
+def v2_stft_index():
+    return _stft_page()
 
 
 @app.get("/compare")
 def compare_index():
     return _compare_page()
+
+
+@app.get("/screenshots/<name>")
+def screenshot_file(name: str):
+    if "/" in name or "\\" in name or not name.endswith(".png"):
+        abort(404)
+    return send_from_directory(ROOT / "screenshots", name)
 
 
 @app.get("/v2/inspect")
@@ -270,27 +306,25 @@ def v2_synth_encode():
             ("synth_encoded.m4a", "DOWNLOAD ADVANCED AUDIO CODING (AAC) 128K"),
             ("synth_encoded.mp3", "DOWNLOAD MP3 128K"),
         ]
-        return _v2_page(
+        return _synth_page(
             result=aac_dec["message"],
             message=message,
             synth=synth_state,
             players=_player_links(job_id, [("synth_encoded.wav", "PLAY GENERATED WAV")]),
             downloads=_download_links(job_id, downloads),
             meta=meta,
-            charts=_chart_links(
-                job_id,
-                [("algebra.png", "1. ALGEBRAIC CURVE SYNTH — LIVE CURVE DELTA FROM THIS RUN")],
-            ),
+            chart_src=f"/v2/chart/{job_id}/algebra.png",
+            chart_caption="LIVE FROM THIS RUN: y(v) = M + 2.2 · e^(-d·v), WITH THE ZOOMED BIT 0 VS BIT 1 DELTA.",
         )
     except engine_v2.EngineV2Error as exc:
-        return _v2_page(error=str(exc).upper(), message=message, synth=synth_state), 400
+        return _synth_page(error=str(exc).upper(), message=message, synth=synth_state), 400
 
 
 @app.post("/v2/synth/decode")
 def v2_synth_decode():
     upload = request.files.get("audio")
     if upload is None or not upload.filename:
-        return _v2_page(error="NO AUDIO FILE"), 400
+        return _synth_page(error="NO AUDIO FILE"), 400
     job_id, job_dir = _new_job()
     try:
         ext = Path(upload.filename).suffix.lower() or ".wav"
@@ -311,13 +345,14 @@ def v2_synth_decode():
             f"BITS: {dec['n_bits']}\n"
             f"ONSET OFFSET: {dec['offset_samples']} samples"
         )
-        return _v2_page(
+        return _synth_page(
             result=dec["message"],
             meta=meta,
-            charts=_chart_links(job_id, [("algebra.png", "1. ALGEBRAIC CURVE SYNTH — DECODED BITS")]),
+            chart_src=f"/v2/chart/{job_id}/algebra.png",
+            chart_caption="DECODED BITS ON THE ALGEBRA CURVE.",
         )
     except engine_v2.EngineV2Error as exc:
-        return _v2_page(error=str(exc).upper()), 400
+        return _synth_page(error=str(exc).upper()), 400
 
 
 @app.post("/v2/stft/encode")
@@ -366,26 +401,24 @@ def v2_stft_encode():
             f"SIGNAL-TO-NOISE RATIO (SNR): {info['snr_db']:.2f} dB\n"
             f"ADVANCED AUDIO CODING (AAC) 128K SELF-CHECK: {aac_dec['message']!r}  CRC PASS"
         )
-        return _v2_page(
+        return _stft_page(
             result=aac_dec["message"],
             message=message,
             players=_player_links(job_id, [("stft_encoded.wav", "PLAY ENCODED WAV")]),
             downloads=_download_links(job_id, downloads),
             meta=meta,
-            charts=_chart_links(
-                job_id,
-                [("stft.png", "2. SHORT-TIME FOURIER TRANSFORM (STFT) FREQUENCY-BAND MATH — LIVE FROM THIS RUN")],
-            ),
+            chart_src=f"/v2/chart/{job_id}/stft.png",
+            chart_caption="LIVE FROM THIS RUN: 0 1 0 1 BITS READ FROM THE FREQUENCY-BAND LOG-ENERGY RATIO AFTER ADVANCED AUDIO CODING (AAC) 128K.",
         )
     except engine_v2.EngineV2Error as exc:
-        return _v2_page(error=str(exc).upper(), message=message), 400
+        return _stft_page(error=str(exc).upper(), message=message), 400
 
 
 @app.post("/v2/stft/decode")
 def v2_stft_decode():
     upload = request.files.get("media")
     if upload is None or not upload.filename:
-        return _v2_page(error="NO MEDIA FILE"), 400
+        return _stft_page(error="NO MEDIA FILE"), 400
     job_id, job_dir = _new_job()
     try:
         ext = Path(upload.filename).suffix.lower() or ".wav"
@@ -407,13 +440,14 @@ def v2_stft_decode():
             f"BITS: {dec['n_bits']}\n"
             f"SYNC OFFSET: {dec['offset_samples']} samples"
         )
-        return _v2_page(
+        return _stft_page(
             result=dec["message"],
             meta=meta,
-            charts=_chart_links(job_id, [("stft.png", "2. STFT FREQUENCY-BAND MATH — DECODED RATIOS")]),
+            chart_src=f"/v2/chart/{job_id}/stft.png",
+            chart_caption="DECODED 0 1 0 1 RATIOS FROM THIS FILE.",
         )
     except engine_v2.EngineV2Error as exc:
-        return _v2_page(error=str(exc).upper()), 400
+        return _stft_page(error=str(exc).upper()), 400
 
 
 def _survive_response(from_compare: bool = False):
@@ -486,28 +520,18 @@ def _survive_response(from_compare: bool = False):
                     f"{family:10s} {label:8s}  {row['bit_accuracy_pct']:6.2f}%  CRC {crc}  msg={row['decoded_message']!r}"
                 )
         meta = "\n".join(lines)
-        charts = _chart_links(
-            job_id,
-            [
-                ("algebra.png", "1. ALGEBRAIC CURVE SYNTH"),
-                ("stft.png", "2. SHORT-TIME FOURIER TRANSFORM (STFT) FREQUENCY-BAND MATH"),
-                ("survive.png", "3. COMPRESSION SURVIVAL BENCHMARK"),
-            ],
+        return _compare_page(
+            meta=meta,
+            chart_src=f"/v2/chart/{job_id}/survive.png",
+            chart_caption="LIVE FROM THIS RUN: V1 LEAST SIGNIFICANT BIT (LSB) VERSUS BOTH V2 MODES AFTER WAV, ADVANCED AUDIO CODING (AAC) 128K, AND MP3 128K.",
         )
-        if from_compare:
-            return _compare_page(charts=charts, meta=meta)
-        return _v2_page(meta=meta, charts=charts, survive_message=message, result=message)
     except engine_v2.EngineV2Error as exc:
-        if from_compare:
-            return _compare_page(error=str(exc).upper()), 400
-        return _v2_page(error=str(exc).upper(), survive_message=message), 400
+        return _compare_page(error=str(exc).upper()), 400
 
 
 @app.post("/v2/survive")
 def v2_survive():
-    # The compare page posts here too; stay on compare when the Referer says so.
-    referer = request.referrer or ""
-    return _survive_response(from_compare=referer.rstrip("/").endswith("/compare"))
+    return _survive_response()
 
 
 @app.get("/v2/download/<job_id>/<name>")

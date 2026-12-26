@@ -29,34 +29,47 @@ def test_v1_page_still_renders(client):
     assert "MACHINE 2 MACHINE COMMUNICATION VIA AUDIO" in body
     assert "ENCODER" in body
     assert "DECODER" in body
-    assert "V2 MATH" in body
+    assert "V1 (LSB)" in body
+    assert "V2: ALGEBRA SYNTH" in body
+    assert "V2: STFT REAL AUDIO" in body
+    assert "COMPARE &amp; FLAWS" in body
 
 
-def test_v2_page_renders(client):
-    res = client.get("/v2")
-    assert res.status_code == 200
-    body = res.get_data(as_text=True)
-    assert "ALGEBRAIC CURVE SYNTH" in body
-    assert "SHORT-TIME FOURIER TRANSFORM" in body
-    assert "LEAST SIGNIFICANT BIT (LSB)" in body
-    assert "SIGNAL-TO-NOISE RATIO (SNR)" in body
-    assert "PULSE-CODE MODULATION (PCM)" in body
-    assert "ADVANCED AUDIO CODING (AAC)" in body
-    assert "OPTION 1" in body
-    assert "OPTION 2" in body
-    assert "TEST COMPRESSION SURVIVAL" in body
-    assert "KNOWN FLAWS" in body
-    assert "/v2/inspect" in body
+def test_v2_hub_and_split_pages_render(client):
+    hub = client.get("/v2")
+    assert hub.status_code == 200
+    hub_body = hub.get_data(as_text=True)
+    assert "OPEN ALGEBRA SYNTH" in hub_body
+    assert "OPEN STFT REAL AUDIO" in hub_body
+    assert "TEST COMPRESSION SURVIVAL" not in hub_body
+
+    synth = client.get("/v2/synth")
+    assert synth.status_code == 200
+    synth_body = synth.get_data(as_text=True)
+    assert "ALGEBRA SYNTH" in synth_body
+    assert "y(v) = M + 2.2" in synth_body
+    assert "/screenshots/v2_algebra_curve.png" in synth_body
+    assert "SHORT-TIME FOURIER TRANSFORM (STFT) TURNS" not in synth_body
+
+    stft = client.get("/v2/stft")
+    assert stft.status_code == 200
+    stft_body = stft.get_data(as_text=True)
+    assert "SHORT-TIME FOURIER TRANSFORM (STFT)" in stft_body
+    assert "/v2/inspect" in stft_body
+    assert "/screenshots/v2_stft_bits.png" in stft_body
+    assert "CREATE AUDIO AND HIDE A MESSAGE" not in stft_body
 
 
 def test_compare_page_renders(client):
     res = client.get("/compare")
     assert res.status_code == 200
     body = res.get_data(as_text=True)
-    assert "V1 VS V2" in body
-    assert "AAC 128K" in body
-    assert "SHORT-TIME FOURIER TRANSFORM (STFT)" in body
+    assert "COMPARE" in body
+    assert "TEST COMPRESSION SURVIVAL" in body
+    assert "KNOWN FLAWS" in body
     assert "LEAST SIGNIFICANT BIT (LSB)" in body
+    assert "SHORT-TIME FOURIER TRANSFORM (STFT)" in body
+    assert "/screenshots/v1_vs_v2_compression.png" in body
 
 
 def test_v2_synth_encode_and_decode_endpoints(client, tmp_path):
