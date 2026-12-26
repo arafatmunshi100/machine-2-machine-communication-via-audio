@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>MACHINE 2 MACHINE COMMUNICATION VIA AUDIO — COMPARE</title>
+<style>
+body { background: #0000EE; color: #FFFFFF; font-family: "Courier New", monospace; font-size: 22px; margin: 0; }
+h1, h2 { font-size: 36px; margin: 16px; letter-spacing: 2px; }
+p { margin: 16px; }
+form { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; }
+label { display: block; margin: 12px 0 4px 0; }
+input, textarea { font-family: "Courier New", monospace; font-size: 20px; background: #FFFFFF; color: #0000EE; border: 4px solid #FFFFFF; }
+input[type="submit"] { margin-top: 16px; padding: 8px 24px; font-weight: bold; cursor: pointer; }
+pre { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; white-space: pre-wrap; }
+a { color: #FFFFFF; }
+.nav { margin: 16px; }
+.nav a { margin-right: 16px; }
+img.chart { display: block; width: calc(100% - 32px); margin: 16px; border: 8px solid #FFFFFF; background: #000000; }
+table { border-collapse: collapse; margin: 16px; }
+th, td { border: 4px solid #FFFFFF; padding: 8px 12px; text-align: left; }
+</style>
+</head>
+<body>
+{% include "_nav.html" %}
+<h1>COMPARE &amp; FLAWS</h1>
+<p>V1 HIDES BITS IN PULSE-CODE MODULATION (PCM) LEAST SIGNIFICANT BIT (LSB). V2 HIDES BITS IN ALGEBRA AND SHORT-TIME FOURIER TRANSFORM (STFT) MATH SO A RE-ENCODE DOES NOT AUTOMATICALLY WIPE THE MESSAGE.</p>
+
+<form action="/v2/survive" method="post" enctype="multipart/form-data">
+<h2>TEST COMPRESSION SURVIVAL (ADVANCED AUDIO CODING (AAC) 128K / MP3 128K)</h2>
+<label>OPTIONAL SOURCE VIDEO OR AUDIO (DEFAULT: SAMPLE CLIP)</label>
+<input type="file" name="media" accept=".mp4,.m4v,.mov,.wav,.mp3,.m4a,video/*,audio/*">
+<label>MESSAGE (KEEP IT SHORT)</label>
+<textarea name="message" rows="2" cols="48">HI</textarea>
+<br>
+<input type="submit" value="TEST COMPRESSION SURVIVAL (AAC 128K / MP3 128K)">
+</form>
+
+<h2>V1 VS V2 COMPRESSION SURVIVAL</h2>
+<p>{{ chart_caption or "DEFAULT EXAMPLE FROM THE SAMPLE CLIP. V1 LEAST SIGNIFICANT BIT (LSB) FALLS TOWARD RANDOM GUESSING AFTER AAC / MP3. BOTH V2 MODES STAY AT 100%." }}</p>
+<img class="chart" src="{{ chart_src or '/screenshots/v1_vs_v2_compression.png' }}" alt="v1 versus v2 compression survival bar chart">
+
+{% if meta %}
+<h2>LAST BENCHMARK</h2>
+<pre>{{ meta }}</pre>
+{% endif %}
+{% if error %}
+<h2>ERROR</h2>
+<pre>{{ error }}</pre>
+{% endif %}
+
+<h2>V1 VS V2</h2>
+<table>
+<tr><th></th><th>V1 LEAST SIGNIFICANT BIT (LSB)</th><th>V2 ALGEBRAIC CURVE SYNTH</th><th>V2 SHORT-TIME FOURIER TRANSFORM (STFT)</th></tr>
+<tr><td>HOW BITS ARE HIDDEN</td><td>LEAST SIGNIFICANT BIT OF EACH PULSE-CODE MODULATION (PCM) SAMPLE</td><td>DECAY RATE d OF y(v) = M + 2.2 * e^(-d*v)</td><td>PAIRED MID-BAND LOG-ENERGY RATIO R</td></tr>
+<tr><td>CARRIER</td><td>ANY MP4 AUDIO TRACK</td><td>GENERATED SYNTH MELODY + BASS</td><td>REAL UPLOADED OR SAMPLE AUDIO / VIDEO</td></tr>
+<tr><td>CAPACITY</td><td>HIGH (256 BYTE CAP HERE)</td><td>ABOUT 9 BITS / SEC AT DEFAULT TEMPO</td><td>ABOUT 12 BITS / SEC</td></tr>
+<tr><td>SIGNAL-TO-NOISE RATIO (SNR)</td><td>ABOUT 112 dB</td><td>ABOUT 29 dB</td><td>ABOUT 17-22 dB ON REAL CLIPS</td></tr>
+<tr><td>UNCOMPRESSED WAV</td><td>SURVIVES</td><td>SURVIVES</td><td>SURVIVES</td></tr>
+<tr><td>ADVANCED AUDIO CODING (AAC) 128K / MP3 128K</td><td>WIPED TO ABOUT 50% RANDOM BITS</td><td>SURVIVES</td><td>SURVIVES</td></tr>
+</table>
+
+<h2>KNOWN FLAWS AND TRADEOFFS (V2)</h2>
+<pre>- MUCH LOWER PAYLOAD CAPACITY THAN LEAST SIGNIFICANT BIT (LSB): ABOUT 9-12 BITS PER SECOND.
+- LOWER SIGNAL-TO-NOISE RATIO (SNR): ABOUT 17-29 dB VERSUS ABOUT 112 dB FOR LEAST SIGNIFICANT BIT (LSB).
+- SHORT CLIPS HOLD ONLY A FEW CHARACTERS.
+- 24 KBPS OPUS, SPEED / PITCH CHANGES, AND ROOM ECHO ARE STILL OPEN PROBLEMS.
+- V1 PAGE IS STILL THE LOSSLESS LOCAL ROUND-TRIP TOOL. V2 IS THE RE-ENCODE SURVIVAL TOOL.</pre>
+</body>
+</html>

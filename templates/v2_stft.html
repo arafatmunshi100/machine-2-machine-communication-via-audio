@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>MACHINE 2 MACHINE COMMUNICATION VIA AUDIO — STFT REAL AUDIO</title>
+<style>
+body { background: #0000EE; color: #FFFFFF; font-family: "Courier New", monospace; font-size: 22px; margin: 0; }
+h1, h2 { font-size: 36px; margin: 16px; letter-spacing: 2px; }
+p { margin: 16px; }
+form { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; }
+label { display: block; margin: 12px 0 4px 0; }
+input, textarea { font-family: "Courier New", monospace; font-size: 20px; background: #FFFFFF; color: #0000EE; border: 4px solid #FFFFFF; }
+input[type="submit"] { margin-top: 16px; padding: 8px 24px; font-weight: bold; cursor: pointer; }
+pre { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; white-space: pre-wrap; }
+a { color: #FFFFFF; }
+.nav { margin: 16px; }
+.nav a { margin-right: 16px; }
+img.chart { display: block; width: calc(100% - 32px); margin: 16px; border: 8px solid #FFFFFF; background: #000000; }
+.counter { margin: 12px 0; }
+.over { color: #FFFF00; }
+audio { display: block; margin: 12px 0; width: 80%; }
+</style>
+</head>
+<body>
+{% include "_nav.html" %}
+<h1>V2: STFT REAL AUDIO</h1>
+<p>SHORT-TIME FOURIER TRANSFORM (STFT) TURNS THE CLIP INTO FREQUENCY NUMBERS. BIT 0 MAKES THE LOG-ENERGY RATIO R NEGATIVE. BIT 1 MAKES R ZERO OR POSITIVE.</p>
+
+<h2>FREQUENCY-BAND LOG-ENERGY RATIO</h2>
+<p>{{ chart_caption or "DEFAULT EXAMPLE: 0 1 0 1 BITS EXTRACTED AFTER ADVANCED AUDIO CODING (AAC) 128K." }}</p>
+<img class="chart" src="{{ chart_src or '/screenshots/v2_stft_bits.png' }}" alt="Short-Time Fourier Transform bit extraction graph">
+
+{% if players %}
+<h2>PLAY</h2>
+{% for item in players %}
+<p>{{ item.label }}</p>
+<audio controls src="{{ item.href }}"></audio>
+{% endfor %}
+{% endif %}
+
+<form action="/v2/stft/encode" method="post" enctype="multipart/form-data">
+<h2>HIDE A MESSAGE IN REAL AUDIO OR VIDEO</h2>
+<label><input type="radio" name="source" id="source-sample" value="sample" {% if use_sample %}checked{% endif %}> USE BUILT-IN SAMPLE: assets/Panada Talking.mp4</label>
+<label><input type="radio" name="source" id="source-upload" value="upload" {% if not use_sample %}checked{% endif %}> UPLOAD MY OWN VIDEO OR AUDIO</label>
+<label>VIDEO OR AUDIO (MP4 / WAV / M4A / MP3)</label>
+<input type="file" name="media" id="stft-media" accept=".mp4,.m4v,.mov,.wav,.mp3,.m4a,video/*,audio/*">
+<input type="hidden" name="use_sample" id="use-sample" value="{% if use_sample %}1{% else %}0{% endif %}">
+<pre id="capacity-box">INSPECTING SAMPLE CLIP...</pre>
+<label>SECRET MESSAGE</label>
+<textarea name="message" id="stft-message" rows="3" cols="48" required>{{ message or "" }}</textarea>
+<p class="counter" id="stft-counter">0 BYTES TYPED</p>
+<p id="stft-guidance">TYPE A SHORT MESSAGE. THE COUNTER UPDATES AS YOU TYPE.</p>
+<br>
+<input type="submit" value="HIDE MESSAGE IN THIS FILE">
+</form>
+
+<form action="/v2/stft/decode" method="post" enctype="multipart/form-data">
+<h2>DECODER</h2>
+<label>THE DOWNLOADED FILE (MP4 / WAV / ADVANCED AUDIO CODING (AAC) / MP3)</label>
+<input type="file" name="media" accept=".mp4,.m4v,.mov,.wav,.mp3,.m4a,video/*,audio/*" required>
+<br>
+<input type="submit" value="READ REAL AUDIO">
+</form>
+
+{% if result %}
+<h2>MESSAGE</h2>
+<pre>{{ result }}</pre>
+{% endif %}
+{% if downloads %}
+<h2>DOWNLOAD</h2>
+<pre>{% for item in downloads %}<a href="{{ item.href }}">{{ item.label }}</a>
+{% endfor %}</pre>
+{% endif %}
+{% if meta %}
+<h2>RUN DETAILS</h2>
+<pre>{{ meta }}</pre>
+{% endif %}
+{% if error %}
+<h2>ERROR</h2>
+<pre>{{ error }}</pre>
+{% endif %}
+
+<script>
+function utf8Bytes(text) { return new TextEncoder().encode(text).length; }
+const sampleRadio = document.getElementById("source-sample");
+const uploadRadio = document.getElementById("source-upload");
+const mediaInput = document.getElementById("stft-media");
+const useSample = document.getElementById("use-sample");
+const capacityBox = document.getElementById("capacity-box");
+const stftMessage = document.getElementById("stft-message");
+const stftCounter = document.getElementById("stft-counter");
+const stftGuidance = document.getElementById("stft-guidance");
+let maxBytes = 0;
+
+function updateStftCounter() {
+  const n = utf8Bytes(stftMessage.value);
+  const chars = stftMessage.value.length;
+  if (maxBytes > 0) {
+    stftCounter.textContent = chars + " CHARACTERS / " + n + " BYTES  —  MAX " + maxBytes + " BYTES";
+    if (n > maxBytes) {
+      stftCounter.className = "counter over";
+      stftGuidance.textContent = "THIS MESSAGE IS TOO LONG FOR THE SELECTED FILE. SHORTEN IT TO " + maxBytes + " BYTES OR FEWER.";
+    } else {
+      stftCounter.className = "counter";
+      stftGuidance.textContent = "YOU CAN STILL TYPE " + (maxBytes - n) + " MORE BYTES INTO THIS CLIP.";
+    }
+  } else {
+    stftCounter.textContent = chars + " CHARACTERS / " + n + " BYTES";
+  }
+}
+
+function showCapacity(data) {
+  maxBytes = data.max_message_bytes || 0;
+  capacityBox.textContent =
+    "DURATION: " + data.duration_s + " SECONDS\n" +
+    "CAPACITY: " + data.capacity_bits + " BITS TOTAL\n" +
+    "HEADER: " + data.header_bits + " BITS (SYNC + LENGTH + CRC-8)\n" +
+    "MAX MESSAGE: " + data.max_message_bytes + " BYTES / " + data.max_message_chars + " ASCII CHARACTERS\n" +
+    "PAYLOAD BITS AVAILABLE: " + data.payload_bits + "\n" +
+    data.guidance;
+  updateStftCounter();
+}
+
+async function inspectSample() {
+  useSample.value = "1";
+  capacityBox.textContent = "INSPECTING SAMPLE CLIP...";
+  const res = await fetch("/v2/inspect?sample=1");
+  const data = await res.json();
+  if (!res.ok) { capacityBox.textContent = data.error || "COULD NOT INSPECT SAMPLE"; return; }
+  showCapacity(data);
+}
+
+async function inspectUpload(file) {
+  useSample.value = "0";
+  capacityBox.textContent = "INSPECTING UPLOADED FILE...";
+  const body = new FormData();
+  body.append("media", file);
+  const res = await fetch("/v2/inspect", { method: "POST", body: body });
+  const data = await res.json();
+  if (!res.ok) {
+    capacityBox.textContent = data.error || "COULD NOT INSPECT FILE";
+    maxBytes = 0;
+    updateStftCounter();
+    return;
+  }
+  showCapacity(data);
+}
+
+sampleRadio.addEventListener("change", function () { if (sampleRadio.checked) inspectSample(); });
+uploadRadio.addEventListener("change", function () {
+  if (uploadRadio.checked) {
+    useSample.value = "0";
+    if (mediaInput.files[0]) inspectUpload(mediaInput.files[0]);
+    else {
+      capacityBox.textContent = "CHOOSE A FILE TO SEE HOW MANY CHARACTERS / BYTES / BITS CAN FIT.";
+      maxBytes = 0;
+      updateStftCounter();
+    }
+  }
+});
+mediaInput.addEventListener("change", function () {
+  if (mediaInput.files[0]) { uploadRadio.checked = true; inspectUpload(mediaInput.files[0]); }
+});
+stftMessage.addEventListener("input", updateStftCounter);
+inspectSample();
+</script>
+</body>
+</html>

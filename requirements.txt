@@ -1,4 +1,6 @@
 flask
 numpy
+scipy
+matplotlib
 imageio-ffmpeg
 pytest

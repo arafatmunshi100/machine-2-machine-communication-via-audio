@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>MACHINE 2 MACHINE COMMUNICATION VIA AUDIO — ALGEBRA SYNTH</title>
+<style>
+body { background: #0000EE; color: #FFFFFF; font-family: "Courier New", monospace; font-size: 22px; margin: 0; }
+h1, h2 { font-size: 36px; margin: 16px; letter-spacing: 2px; }
+p { margin: 16px; }
+form { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; }
+label { display: block; margin: 12px 0 4px 0; }
+input, textarea, select { font-family: "Courier New", monospace; font-size: 20px; background: #FFFFFF; color: #0000EE; border: 4px solid #FFFFFF; }
+input[type="submit"] { margin-top: 16px; padding: 8px 24px; font-weight: bold; cursor: pointer; }
+pre { border: 8px solid #FFFFFF; margin: 16px; padding: 16px; white-space: pre-wrap; }
+a { color: #FFFFFF; }
+.nav { margin: 16px; }
+.nav a { margin-right: 16px; }
+img.chart { display: block; width: calc(100% - 32px); margin: 16px; border: 8px solid #FFFFFF; background: #000000; }
+.counter { margin: 12px 0; }
+.over { color: #FFFF00; }
+audio { display: block; margin: 12px 0; width: 80%; }
+</style>
+</head>
+<body>
+{% include "_nav.html" %}
+<h1>V2: ALGEBRA SYNTH</h1>
+<p>BUILDS A MELODY FROM y(v) = M + 2.2 * e^(-d*v). BIT 0 USES A SLOWER DECAY. BIT 1 USES A FASTER DECAY. THE ZOOMED GRAPH SHOWS THAT TINY MATH GAP.</p>
+
+<h2>GEOMETRY AND ALGEBRA CURVE</h2>
+<p>{{ chart_caption or "DEFAULT EXAMPLE: CLEAN CURVE VERSUS BIT 0 AND BIT 1." }}</p>
+<img class="chart" src="{{ chart_src or '/screenshots/v2_algebra_curve.png' }}" alt="Algebraic Curve Synth geometry graph">
+
+{% if players %}
+<h2>PLAY</h2>
+{% for item in players %}
+<p>{{ item.label }}</p>
+<audio controls src="{{ item.href }}"></audio>
+{% endfor %}
+{% endif %}
+
+<form action="/v2/synth/encode" method="post">
+<h2>CREATE AUDIO AND HIDE A MESSAGE</h2>
+<label>MELODY PRESET</label>
+<select name="preset" id="preset">
+<option value="pentatonic" {% if synth.preset == "pentatonic" %}selected{% endif %}>PENTATONIC</option>
+<option value="major" {% if synth.preset == "major" %}selected{% endif %}>MAJOR SCALE</option>
+<option value="arp" {% if synth.preset == "arp" %}selected{% endif %}>ARPEGGIO</option>
+<option value="bounce" {% if synth.preset == "bounce" %}selected{% endif %}>BOUNCE</option>
+<option value="custom" {% if synth.preset == "custom" %}selected{% endif %}>CUSTOM PATTERN</option>
+</select>
+<label>EDITABLE NOTE PATTERN (MIDI NUMBERS OR NAMES LIKE A4 C5 E5)</label>
+<textarea name="melody" id="melody" rows="2" cols="48">{{ synth.melody_text or "69 72 76 79 76 72 74 71 69 72 76 81 79 76 74 72" }}</textarea>
+<label>TEMPO / NOTES PER MINUTE (150 TO 600)</label>
+<input type="number" name="bpm" min="150" max="600" step="1" value="{{ synth.bpm or 545 }}">
+<label>OCTAVE SHIFT (-2 TO +2)</label>
+<input type="number" name="octave" min="-2" max="2" step="1" value="{{ synth.octave or 0 }}">
+<label>KEY TRANSPOSE IN SEMITONES (-6 TO +6)</label>
+<input type="number" name="key" min="-6" max="6" step="1" value="{{ synth.key or 0 }}">
+<input type="hidden" name="bass_present" value="1">
+<label><input type="checkbox" name="bass" value="1" {% if synth.bass %}checked{% endif %}> INCLUDE BASSLINE</label>
+<label>BASE DECAY STEEPNESS d (12 TO 26, DEFAULT 18)</label>
+<input type="number" name="decay" min="12" max="26" step="0.1" value="{{ synth.decay or 18 }}">
+<label>SECRET MESSAGE (MAX 32 BYTES)</label>
+<textarea name="message" id="synth-message" rows="3" cols="48" required>{{ message or "" }}</textarea>
+<p class="counter" id="synth-counter">0 / 32 BYTES</p>
+<br>
+<input type="submit" value="CREATE AUDIO AND HIDE MESSAGE">
+</form>
+
+<form action="/v2/synth/decode" method="post" enctype="multipart/form-data">
+<h2>DECODER</h2>
+<label>WAV / ADVANCED AUDIO CODING (AAC) / MP3 FROM THE SYNTH ENCODER</label>
+<input type="file" name="audio" accept=".wav,.mp3,.m4a,.aac,audio/*" required>
+<br>
+<input type="submit" value="READ SYNTH">
+</form>
+
+{% if result %}
+<h2>MESSAGE</h2>
+<pre>{{ result }}</pre>
+{% endif %}
+{% if downloads %}
+<h2>DOWNLOAD</h2>
+<pre>{% for item in downloads %}<a href="{{ item.href }}">{{ item.label }}</a>
+{% endfor %}</pre>
+{% endif %}
+{% if meta %}
+<h2>RUN DETAILS</h2>
+<pre>{{ meta }}</pre>
+{% endif %}
+{% if error %}
+<h2>ERROR</h2>
+<pre>{{ error }}</pre>
+{% endif %}
+
+<script>
+const PRESETS = {
+  pentatonic: "69 72 76 79 76 72 74 71 69 72 76 81 79 76 74 72",
+  major: "60 62 64 65 67 69 71 72 71 69 67 65 64 62 60 62",
+  arp: "69 76 81 76 72 76 81 84 81 76 72 69 72 76 81 76",
+  bounce: "67 67 70 74 70 67 65 65 69 72 69 65 67 70 74 77"
+};
+const presetEl = document.getElementById("preset");
+const melodyEl = document.getElementById("melody");
+presetEl.addEventListener("change", function () {
+  if (PRESETS[presetEl.value]) melodyEl.value = PRESETS[presetEl.value];
+});
+const synthMessage = document.getElementById("synth-message");
+const synthCounter = document.getElementById("synth-counter");
+function updateSynthCounter() {
+  const n = new TextEncoder().encode(synthMessage.value).length;
+  synthCounter.textContent = n + " / 32 BYTES";
+  synthCounter.className = n > 32 ? "counter over" : "counter";
+}
+synthMessage.addEventListener("input", updateSynthCounter);
+updateSynthCounter();
+</script>
+</body>
+</html>
